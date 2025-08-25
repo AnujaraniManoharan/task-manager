@@ -1,33 +1,47 @@
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
 import api from "../api";
 
-export default function TaskForm({ onTaskAdded }) {
+export default function TaskForm({ onSaved, editTask, onCancel }) {
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+
+  useEffect(() => {
+    if (editTask) {
+      setTitle(editTask.title);
+      setDescription(editTask.description);
+    }
+  }, [editTask]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim()) return;
-    const res = await api.post("/tasks/", { title, completed: false });
-    onTaskAdded(res.data);
+    if (!title) return;
+
+    if (editTask) {
+      await api.patch(`tasks/${editTask.id}/`, { title, description });
+      onCancel(); // stop editing
+    } else {
+      await api.post("tasks/", { title, description, completed: false });
+    }
     setTitle("");
+    setDescription("");
+    onSaved();
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-3 mb-6">
-  <input
-    type="text"
-    className="flex-1 p-3 border rounded-xl shadow-sm focus:ring-2 focus:ring-primary focus:outline-none"
-    placeholder="Add a new task..."
-    value={title}
-    onChange={(e) => setTitle(e.target.value)}
-  />
-  <button
-    type="submit"
-    className="bg-primary text-white px-5 py-2 rounded-xl shadow hover:bg-blue-600 transition"
-  >
-    Add
-  </button>
-</form>
-
+    <form onSubmit={handleSubmit} style={{ marginBottom: "20px" }}>
+      <input
+        value={title}
+        onChange={e => setTitle(e.target.value)}
+        placeholder="Title"
+        required
+      />
+      <input
+        value={description}
+        onChange={e => setDescription(e.target.value)}
+        placeholder="Description"
+      />
+      <button type="submit">{editTask ? "Update Task" : "Add Task"}</button>
+      {editTask && <button type="button" onClick={onCancel}>Cancel</button>}
+    </form>
   );
 }
